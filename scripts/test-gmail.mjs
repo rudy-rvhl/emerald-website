@@ -12,12 +12,12 @@ if (fs.existsSync('.env')) {
 const { send, pickTransport, inboxFor, verifyTransport } = await import('../lib/mailer.mjs');
 const { reference, maintenanceEmail } = await import('../lib/forms.mjs');
 
-const missing = ['MAINTENANCE_TO', 'GMAIL_USER', 'GMAIL_APP_PASSWORD'].filter((k) => !process.env[k]);
+const missing = ['GMAIL_APP_PASSWORD'].filter((k) => !process.env[k]);
 if (missing.length) { console.error(`Missing: ${missing.join(', ')} (see .env.example)`); process.exit(1); }
 
 try {
   const v = await verifyTransport();
-  console.log(`✓ Logged in to Gmail as ${process.env.GMAIL_USER} (${v.transport})`);
+  console.log(`✓ Logged in to Gmail as ${process.env.GMAIL_USER || inboxFor('maintenance')} (${v.transport})`);
 } catch (e) {
   if (['EDNS', 'ENOTFOUND', 'ECONNREFUSED', 'ETIMEDOUT', 'ECONNRESET', 'ESOCKET', 'ECONNECTION'].includes(e.code) || /ENOTFOUND|ECONNREFUSED|ETIMEDOUT|timeout/i.test(e.message)) {
     console.error(`✗ Cannot reach Gmail's mail server from this machine (${e.code}). The host must allow outbound SMTP to smtp.gmail.com (port 465 or 587).`);
@@ -29,7 +29,7 @@ try {
 }
 const ref = reference('EB-TEST');
 const mail = maintenanceEmail({
-  lang: 'fr', name: 'Test — The Emerald Buildings website', email: process.env.GMAIL_USER, phone: '514 000 0000',
+  lang: 'fr', name: 'Test — The Emerald Buildings website', email: inboxFor('maintenance'), phone: '514 000 0000',
   building: 'Test building', unit: '000', category: 'other', urgency: 'routine',
   description: 'This is a test sent by scripts/test-gmail.mjs to confirm maintenance requests reach this inbox.',
   access_times: '', permission_to_enter: 'no',

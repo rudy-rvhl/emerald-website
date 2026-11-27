@@ -10,6 +10,8 @@ export default {
   phone: process.env.SITE_PHONE || '',
   emergencyPhone: process.env.SITE_EMERGENCY_PHONE || '',
   founded: '',
+  // Inbox that receives maintenance and private-viewing requests (also the Gmail account that sends them).
+  inbox: process.env.MAINTENANCE_TO || '5615emerald@gmail.com',
   // Partners — carried over from the original website (rudy-rvhl/RVHLCONSULTING-).
   partners: ['PUMA', 'AUDI', 'BMW', 'RE/MAX', 'OSL'],
   areaServed: ['Montréal', 'Vieux-Montréal', 'Centre-ville', 'Griffintown', 'Plateau-Mont-Royal', 'Westmount', 'Outremont'],

@@ -38,8 +38,8 @@ The **Entretien / Maintenance** tab opens a tenant request form (name, email, ph
 Configure it in `.env` (copy `.env.example`):
 
 ```bash
-MAINTENANCE_TO=your-inbox@gmail.com
-GMAIL_USER=your-inbox@gmail.com
+MAINTENANCE_TO=5615emerald@gmail.com     # default, already set in site.config.mjs
+GMAIL_USER=5615emerald@gmail.com         # default
 GMAIL_APP_PASSWORD=xxxx xxxx xxxx xxxx   # Google Account → Security → 2-Step Verification → App passwords
 SITE_EMERGENCY_PHONE=514 …               # shown on the page and in confirmations
 ```
@@ -52,7 +52,7 @@ node scripts/test-gmail.mjs
 
 The server also checks the Gmail login when it starts (`Mail login OK (gmail)` in the logs) and reports its mail status at `/healthz`.
 
-**Deploying with Gmail delivery.** Gmail sending needs a host that runs Node and allows outbound SMTP to `smtp.gmail.com`. The included `Dockerfile` runs anywhere that accepts one (Render, Railway, Fly.io, a VPS). Set `MAINTENANCE_TO`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `SITE_URL` and `SITE_EMERGENCY_PHONE` as environment variables in the host's dashboard. Mark the password as a secret, and never commit it.
+**Deploying with Gmail delivery.** Gmail sending needs a host that runs Node and allows outbound SMTP to `smtp.gmail.com`. The included `Dockerfile` runs anywhere that accepts one (Render, Railway, Fly.io, a VPS). Set `GMAIL_APP_PASSWORD` (the inbox 5615emerald@gmail.com is already the default), `SITE_URL` and `SITE_EMERGENCY_PHONE` as environment variables in the host's dashboard. Mark the password as a secret, and never commit it.
 
 On static hosting (Cloudflare Pages), the functions in `functions/api/` deliver through Web3Forms instead: create an access key for your Gmail address at web3forms.com and set `WEB3FORMS_ACCESS_KEY` in the project settings (no photo attachments or tenant confirmation on that route).
 
