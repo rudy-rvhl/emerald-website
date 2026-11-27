@@ -1,0 +1,8 @@
+node_modules
+public
+outbox
+.env
+.verify
+film/clips
+film/keyframes/*.png
+.git

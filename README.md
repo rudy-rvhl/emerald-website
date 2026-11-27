@@ -44,6 +44,16 @@ GMAIL_APP_PASSWORD=xxxx xxxx xxxx xxxx   # Google Account → Security → 2-Ste
 SITE_EMERGENCY_PHONE=514 …               # shown on the page and in confirmations
 ```
 
+Then prove the link works (logs in to Gmail and sends one test request to `MAINTENANCE_TO`):
+
+```bash
+node scripts/test-gmail.mjs
+```
+
+The server also checks the Gmail login when it starts (`Mail login OK (gmail)` in the logs) and reports its mail status at `/healthz`.
+
+**Deploying with Gmail delivery.** Gmail sending needs a host that runs Node and allows outbound SMTP to `smtp.gmail.com`. The included `Dockerfile` runs anywhere that accepts one (Render, Railway, Fly.io, a VPS). Set `MAINTENANCE_TO`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `SITE_URL` and `SITE_EMERGENCY_PHONE` as environment variables in the host's dashboard. Mark the password as a secret, and never commit it.
+
 On static hosting (Cloudflare Pages), the functions in `functions/api/` deliver through Web3Forms instead: create an access key for your Gmail address at web3forms.com and set `WEB3FORMS_ACCESS_KEY` in the project settings (no photo attachments or tenant confirmation on that route).
 
 ## The Journal (blog)

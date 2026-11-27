@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import Busboy from 'busboy';
 import { reference, spamReason, validateMaintenance, validateContact, maintenanceEmail, maintenanceConfirmation, contactEmail, API_MESSAGES } from './lib/forms.mjs';
-import { send, pickTransport, inboxFor } from './lib/mailer.mjs';
+import { send, pickTransport, inboxFor, verifyTransport } from './lib/mailer.mjs';
 
 // load .env if present (no dependency)
 if (fs.existsSync('.env')) {
@@ -132,6 +132,7 @@ const server = http.createServer((req, res) => {
   const { pathname } = new URL(req.url, 'http://x');
   if (req.method === 'POST' && pathname === '/api/maintenance') return handleForm(req, res, 'maintenance');
   if (req.method === 'POST' && pathname === '/api/contact') return handleForm(req, res, 'contact');
+  if (pathname === '/healthz') return json(res, 200, { ok: true, mail: pickTransport(), inbox: inboxFor('maintenance') ? 'set' : 'missing' });
   if (pathname.startsWith('/api/')) return json(res, 405, { ok: false });
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
   serveStatic(req, res);
@@ -140,4 +141,8 @@ const server = http.createServer((req, res) => {
 if (!fs.existsSync(PUBLIC)) console.warn('public/ is missing — run `npm run build` first.');
 server.listen(PORT, () => {
   console.log(`The Emerald Buildings → http://localhost:${PORT}  (mail transport: ${pickTransport()}, maintenance inbox: ${inboxFor('maintenance') || 'NOT SET'})`);
+  // fail loudly at boot if the Gmail login is wrong, instead of on a tenant's first request
+  verifyTransport()
+    .then((r) => r.verified && console.log(`Mail login OK (${r.transport})`))
+    .catch((e) => console.error(`MAIL LOGIN FAILED (${pickTransport()}): ${e.message}`));
 });
