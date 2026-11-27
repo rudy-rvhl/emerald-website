@@ -164,6 +164,8 @@
     return {
       setProgress(p) { target = p; requestAnimationFrame(() => draw(Math.round(target * (manifest.count - 1)))); },
       jumpTo(p) { this.setProgress(p); },
+      get progress() { return target; },
+      get frame() { return shown; },
     };
   }
 

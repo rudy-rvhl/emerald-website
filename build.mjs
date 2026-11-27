@@ -10,6 +10,12 @@ const ROOT = path.dirname(new URL(import.meta.url).pathname);
 const OUT = path.join(ROOT, 'public');
 const BUILD_DATE = new Date().toISOString().slice(0, 10);
 const FILM_FRAMES = fs.existsSync(path.join(ROOT, 'film/frames/manifest.json'));
+// [in, out] scroll positions of each text beat. The generated film is six equal clips:
+// dawn→downtown, downtown→office window, office, →Notre-Dame, →Old Port, →night.
+const BEATS = FILM_FRAMES
+  ? { hero: [0, 0.1], story: [0.12, 0.26], office: [0.36, 0.48], heritage: [0.56, 0.665], port: [0.74, 0.83], services: [0.86, 1.01] }
+  : { hero: [0, 0.1], story: [0.14, 0.27], office: [0.32, 0.43], heritage: [0.49, 0.61], port: [0.66, 0.78], services: [0.84, 1.01] };
+const CHAPTERS = FILM_FRAMES ? [0, 0.17, 0.36, 0.56, 0.74, 0.88] : [0.0, 0.17, 0.33, 0.5, 0.66, 0.85];
 
 // ---------------------------------------------------------------- helpers
 const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -312,9 +318,9 @@ function home(lang, posts) {
   const t = T[lang], b = t.beats, p = t.prefix;
   const alt = { fr: '/', en: '/en/' };
   const latest = posts.filter((x) => x.lang === lang).slice(0, 3);
-  const chapterP = [0.0, 0.17, 0.33, 0.5, 0.66, 0.85];
+  const chapterP = CHAPTERS;
   const schema = [orgSchema(lang), { '@context': 'https://schema.org', '@type': 'WebSite', '@id': abs('/#website'), url: abs(p + '/'), name: site.name, inLanguage: t.htmlLang, publisher: { '@id': abs('/#organization') } }];
-  return `${head({ lang, title: t.homeTitle, desc: t.homeDesc, pathname: p + '/', alt, extra: schema.map(jsonld).join('\n'), preload: '\n<link rel="preload" href="/js/film.js" as="script">' })}
+  return `${head({ lang, title: t.homeTitle, desc: t.homeDesc, pathname: p + '/', alt, extra: schema.map(jsonld).join('\n'), preload: FILM_FRAMES ? '\n<link rel="preload" href="/film/frame_0001.webp" as="image">' : '\n<link rel="preload" href="/js/film.js" as="script">' })}
 ${header(lang, 'home', alt)}
 <main id="main">
   <section id="film" aria-label="${lang === 'fr' ? 'Film : Montréal, de l’aube à la nuit' : 'Film: Montreal, from dawn to night'}">
@@ -324,7 +330,7 @@ ${header(lang, 'home', alt)}
       <div class="vignette" aria-hidden="true"></div>
       <div class="grain" aria-hidden="true"></div>
       <div class="beats">
-        <div class="beat center" data-in="0" data-out="0.1" data-poster="/img/posters/dawn.webp">
+        <div class="beat center" data-in="${BEATS.hero[0]}" data-out="${BEATS.hero[1]}" data-poster="/img/posters/dawn.webp">
           <div class="inner">
             <p class="kicker">${b.heroKicker}</p>
             <h1 data-track>THE EMERALD BUILDINGS</h1>
@@ -332,20 +338,20 @@ ${header(lang, 'home', alt)}
             <div class="hero-rule" aria-hidden="true"></div>
           </div>
         </div>
-        <div class="beat" id="story" data-in="0.14" data-out="0.27" data-poster="/img/posters/downtown.webp">
+        <div class="beat" id="story" data-in="${BEATS.story[0]}" data-out="${BEATS.story[1]}" data-poster="/img/posters/downtown.webp">
           <div class="inner"><p class="kicker">${b.story.k}</p><h2>${b.story.h}</h2><p>${b.story.p}</p></div>
         </div>
-        <div class="beat right" data-in="0.32" data-out="0.43" data-poster="/img/posters/office.webp">
+        <div class="beat right" data-in="${BEATS.office[0]}" data-out="${BEATS.office[1]}" data-poster="/img/posters/office.webp">
           <div class="inner"><p class="kicker">${b.office.k}</p><h2>${b.office.h}</h2><p>${b.office.p}</p></div>
         </div>
-        <div class="beat" id="heritage" data-in="0.49" data-out="0.61" data-poster="/img/posters/old-montreal.webp">
+        <div class="beat" id="heritage" data-in="${BEATS.heritage[0]}" data-out="${BEATS.heritage[1]}" data-poster="/img/posters/old-montreal.webp">
           <div class="inner"><p class="kicker">${b.heritage.k}</p><h2>${b.heritage.h}</h2><p>${b.heritage.p}</p>
           <ul class="places">${t.places.map((x) => `<li>${x}</li>`).join('')}</ul></div>
         </div>
-        <div class="beat right low" data-in="0.66" data-out="0.78" data-poster="/img/posters/old-port.webp">
+        <div class="beat right low" data-in="${BEATS.port[0]}" data-out="${BEATS.port[1]}" data-poster="/img/posters/old-port.webp">
           <div class="inner"><p class="kicker">${b.port.k}</p><h2>${b.port.h}</h2></div>
         </div>
-        <div class="beat center" id="services-beat" data-in="0.84" data-out="1.01" data-poster="/img/posters/night.webp">
+        <div class="beat center" id="services-beat" data-in="${BEATS.services[0]}" data-out="${BEATS.services[1]}" data-poster="/img/posters/night.webp">
           <div class="inner"><p class="kicker">${b.services.k}</p><h2>${b.services.h}</h2>
             <div class="services">${t.services.map(([h, d], i) => `<div class="service"><span class="num">0${i + 1}</span><h3>${h}</h3><p>${d}</p></div>`).join('')}</div>
           </div>
@@ -390,7 +396,7 @@ ${header(lang, 'home', alt)}
     </div>
   </section>
 </main>
-<script src="/js/film.js" defer></script>
+${FILM_FRAMES ? '' : '<script src="/js/film.js" defer></script>'}
 ${footer(lang)}`;
 }
 

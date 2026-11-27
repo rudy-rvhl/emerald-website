@@ -22,15 +22,25 @@ const decodeHeader = (h) => h.replace(/\r?\n\s+/g, ' ').replace(/=\?UTF-8\?([QB]
   : Buffer.from(txt.replace(/_/g, ' ').replace(/=([0-9A-F]{2})/gi, (m, x) => String.fromCharCode(parseInt(x, 16))), 'latin1').toString('utf8'));
 const subjectOf = (eml) => decodeHeader((eml.match(/^Subject: (.*(?:\r?\n[ \t].*)*)/m) || [])[1] || '');
 
-async function wheelTo(page, target) {
-  for (let i = 0; i < 200; i++) {
+async function settle(page) {
+  let prev = -1;
+  for (let i = 0; i < 60; i++) {
     const y = await page.evaluate(() => scrollY);
-    const d = target - y;
-    if (Math.abs(d) < 40) break;
-    await page.mouse.wheel(0, Math.max(-900, Math.min(900, d)));
-    await page.waitForTimeout(50);
+    if (Math.abs(y - prev) < 1) return y;
+    prev = y;
+    await page.waitForTimeout(150);
   }
-  await page.waitForTimeout(1800);
+  return prev;
+}
+async function wheelTo(page, target) {
+  // real wheel input (Lenis has momentum, so wait for each glide to settle before measuring)
+  for (let i = 0; i < 60; i++) {
+    const y = await settle(page);
+    const d = target - y;
+    if (Math.abs(d) < 30) break;
+    await page.mouse.wheel(0, Math.max(-1500, Math.min(1500, d)));
+  }
+  await page.waitForTimeout(1200);
 }
 
 (async () => {
@@ -45,23 +55,20 @@ async function wheelTo(page, target) {
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     await page.goto(BASE + '/', { waitUntil: 'load' });
     await page.waitForFunction(() => document.querySelector('.film-ready'), null, { timeout: 180000 });
-    ok(await page.evaluate(() => !document.documentElement.classList.contains('no-film')), 'real-time 3D film is running (WebGL)');
+    ok(await page.evaluate(() => !document.documentElement.classList.contains('no-film')), 'film is running (no fallback)');
     ok(await page.evaluate(() => document.documentElement.classList.contains('lenis')), 'Lenis smooth scroll is active');
     const total = await page.evaluate(() => document.getElementById('film').offsetHeight - innerHeight);
-    const checkpoints = [
-      [0.0, 0, 'Mount Royal at dawn — hero title'],
-      [0.2, 1, 'Descent into downtown — “Bâti sur Montréal”'],
-      [0.38, 2, 'Corner office — the man at the window'],
-      [0.55, 3, 'Old Montreal — heritage'],
-      [0.72, 4, 'Old Port — the river'],
-      [0.95, 5, 'Montreal at night — services'],
-    ];
+    const mode = await page.evaluate(() => (document.documentElement.dataset.filmFrames ? 'frames' : '3d'));
+    ok(true, `film mode: ${mode === 'frames' ? 'generated cinema film (canvas frame sequence)' : 'real-time 3D city'}`);
+    const labels = ['Mount Royal at dawn — hero title', 'Downtown — “Bâti sur Montréal”', 'Corner office — the man at the window', 'Old Montreal — heritage', 'Old Port — the river', 'Montreal at night — services'];
+    const checkpoints = (await page.$$eval('.beat', (bs) => bs.map((b) => [+b.dataset.in, Math.min(1, +b.dataset.out)])))
+      .map(([a, z], i) => [i === 0 ? 0 : +((a + z) / 2).toFixed(3), i, labels[i]]);
     let last = -1;
     for (const [p, beat, label] of checkpoints) {
       await wheelTo(page, Math.round(total * p));
       const st = await page.evaluate(() => ({ film: window.__film.progress, beats: [...document.querySelectorAll('.beat')].map((b) => +b.style.opacity || 0), rail: [...document.querySelectorAll('.rail button')].findIndex((x) => x.classList.contains('active')) }));
       ok(st.film >= last && Math.abs(st.film - p) < 0.05, `${label}: film at ${st.film.toFixed(3)} (expected ≈ ${p})`);
-      ok(st.beats[beat] > 0.95 && st.beats.filter((o, i) => i !== beat && o > 0.05).length === 0, `${label}: only its text beat is visible`);
+      ok(st.beats[beat] > 0.95 && st.beats.filter((o, i) => i !== beat && o > 0.05).length === 0, `${label}: only its text beat is visible [${st.beats.join(' ')}]`);
       ok(st.rail === beat, `${label}: chapter rail highlights chapter ${beat + 1}`);
       last = st.film;
       await page.screenshot({ path: path.join(SHOTS, `film-${String(p).replace('.', '_')}.png`) });
@@ -69,10 +76,11 @@ async function wheelTo(page, target) {
     const letter = await page.evaluate(() => getComputedStyle(document.querySelector('.beat h1')).letterSpacing);
     ok(parseFloat(letter) > 0, `hero title tracking animates (letter-spacing ${letter})`);
     // chapter rail click scrolls back up
-    await page.click('.rail button[data-p="0.33"]', { force: true });
+    const officeP = +(await page.getAttribute('.rail li:nth-child(3) button', 'data-p'));
+    await page.click('.rail li:nth-child(3) button', { force: true });
     await page.waitForTimeout(3500);
     const back = await page.evaluate(() => window.__film.progress);
-    ok(Math.abs(back - 0.33) < 0.04, `chapter rail click jumps to “The office” (film at ${back.toFixed(3)})`);
+    ok(Math.abs(back - officeP) < 0.04, `chapter rail click jumps to “The office” (film at ${back.toFixed(3)})`);
     // after the film
     await page.evaluate(() => document.getElementById('partners').scrollIntoView());
     await page.waitForTimeout(2500);

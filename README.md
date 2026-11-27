@@ -16,8 +16,8 @@ npm start            # http://localhost:3000
 
 | Path | What it is |
 |---|---|
-| `src/film/` | Real-time Three.js film of Montreal (landmarks, time of day dawn → night, camera path). Bundled to `/js/film.js` by the build. |
-| `film/` | Drop-in pipeline for the Higgsfield Cinema Studio 3.0 clips (`shots.json`, see `film/README.md`). |
+| `src/film/` | Real-time Three.js film of Montreal, used as a fallback when `film/frames/` is absent. |
+| `film/` | The generated cinematic film (Fal.ai: Nano Banana Pro keyframes + Kling O1 clips): `emerald-film.mp4`, the scroll frame sequence `frames/`, keyframes and the pipeline — see `film/README.md`. |
 | `static/` | CSS, scroll engine (`js/site.js`: Lenis smooth scroll, pinned text beats, chapter rail, forms), fonts, posters. |
 | `content/journal/` | Blog posts, one Markdown file per language (`*.fr.md`, `*.en.md`) with JSON front matter. |
 | `build.mjs` | Static site generator: FR/EN pages, maintenance pages, journal, JSON-LD, sitemap with hreflang, RSS, robots.txt, llms.txt. |
@@ -74,4 +74,3 @@ npm run verify                                                               # t
 - Set the real domain in `SITE_URL` (canonical URLs, sitemap, Open Graph).
 - Set `SITE_PHONE` and `SITE_EMERGENCY_PHONE`.
 - Configure the Gmail delivery (above) and send yourself a test request.
-- Optional: generate the Cinema Studio clips and drop them in (see `film/README.md`).
