@@ -1,0 +1,77 @@
+# The Emerald Buildings — website
+
+A cinematic "3D scroll" website for The Emerald Buildings, a Montreal real estate company. Scrolling drives one continuous camera move through Montreal: from **Mount Royal at dawn** down into **downtown**, into a **corner office** where a man in a navy double-breasted suit drinks his coffee by the window, then out over **Old Montreal**, along the **Old Port** at golden hour, and up into **Montreal at night**.
+
+French is the default language (Charter of the French language); English lives under `/en/`.
+
+## Quick start
+
+```bash
+npm install
+npm run build        # generates public/
+npm start            # http://localhost:3000
+```
+
+## What's inside
+
+| Path | What it is |
+|---|---|
+| `src/film/` | Real-time Three.js film of Montreal (landmarks, time of day dawn → night, camera path). Bundled to `/js/film.js` by the build. |
+| `film/` | Drop-in pipeline for the Higgsfield Cinema Studio 3.0 clips (`shots.json`, see `film/README.md`). |
+| `static/` | CSS, scroll engine (`js/site.js`: Lenis smooth scroll, pinned text beats, chapter rail, forms), fonts, posters. |
+| `content/journal/` | Blog posts, one Markdown file per language (`*.fr.md`, `*.en.md`) with JSON front matter. |
+| `build.mjs` | Static site generator: FR/EN pages, maintenance pages, journal, JSON-LD, sitemap with hreflang, RSS, robots.txt, llms.txt. |
+| `server.js` | Serves `public/` and the form API (`/api/maintenance`, `/api/contact`). |
+| `lib/forms.mjs` | Validation, spam checks, email content (shared with the Cloudflare functions). |
+| `lib/mailer.mjs` | Delivery to the Gmail inbox (Gmail app password, SMTP or Web3Forms). |
+| `functions/api/` | Cloudflare Pages Functions version of the form API (Web3Forms). |
+| `site.config.mjs` | Domain, phone numbers, partners. |
+
+## Maintenance requests → your Gmail inbox
+
+The **Entretien / Maintenance** tab opens a tenant request form (name, email, phone, building, unit, category, urgency, description, up to 3 photos, access times, permission to enter). On submit:
+
+- the team inbox receives `[Maintenance – Urgent] 1200 rue X – Unit 402 – Plumbing` with every field, the photos attached and **Reply-To set to the tenant**;
+- the tenant receives a confirmation email in their language with a reference number (`EB-261127-XXXX`), also shown on screen;
+- honeypot + timing checks and a per-IP rate limit block spam.
+
+Configure it in `.env` (copy `.env.example`):
+
+```bash
+MAINTENANCE_TO=your-inbox@gmail.com
+GMAIL_USER=your-inbox@gmail.com
+GMAIL_APP_PASSWORD=xxxx xxxx xxxx xxxx   # Google Account → Security → 2-Step Verification → App passwords
+SITE_EMERGENCY_PHONE=514 …               # shown on the page and in confirmations
+```
+
+On static hosting (Cloudflare Pages), the functions in `functions/api/` deliver through Web3Forms instead: create an access key for your Gmail address at web3forms.com and set `WEB3FORMS_ACCESS_KEY` in the project settings (no photo attachments or tenant confirmation on that route).
+
+## The Journal (blog)
+
+Add two files to `content/journal/` (French + English, same `key`), then `npm run build`. Front matter:
+
+```json
+{ "key": "my-topic", "lang": "fr", "slug": "mon-sujet", "title": "…", "description": "≤160 chars", "excerpt": "…", "date": "2026-12-04", "keywords": ["…"], "faq": [{ "q": "…", "a": "…" }] }
+```
+
+Each post gets its own URL, Article + FAQPage + BreadcrumbList + RealEstateAgent schema, canonical and hreflang tags, an RSS entry and a sitemap entry. The build warns when a title or description is too long.
+
+## Testing
+
+```bash
+node scripts/smtp-sink.mjs                                                   # terminal 1: local inbox → ./outbox
+SMTP_HOST=127.0.0.1 SMTP_PORT=2525 MAINTENANCE_TO=team@example.com \
+  RATE_LIMIT_MAX=1000 npm start                                              # terminal 2
+npm run verify                                                               # terminal 3: browser checks
+```
+
+`npm run verify` drives Chromium through the whole site: film progress and text beats at each chapter, Lenis, the chapter rail, the partners and journal sections, the maintenance form (validation, photo upload, delivery to the inbox, tenant confirmation, honeypot), the contact form, SEO tags on every post, the sitemap/RSS, mobile layout and the reduced-motion fallback.
+
+`npm run posters` re-renders the poster stills and Open Graph image from the 3D film.
+
+## Before going live
+
+- Set the real domain in `SITE_URL` (canonical URLs, sitemap, Open Graph).
+- Set `SITE_PHONE` and `SITE_EMERGENCY_PHONE`.
+- Configure the Gmail delivery (above) and send yourself a test request.
+- Optional: generate the Cinema Studio clips and drop them in (see `film/README.md`).

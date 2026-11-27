@@ -1,0 +1,28 @@
+{
+  "name": "emerald-buildings-website",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The Emerald Buildings — cinematic Montreal real estate website",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node server.js",
+    "dev": "node build.mjs && node server.js",
+    "posters": "node scripts/posters.cjs",
+    "film:frames": "bash scripts/extract-frames.sh",
+    "verify": "node scripts/verify.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "busboy": "^1.6.0",
+    "marked": "^18.3.0",
+    "nodemailer": "^8.0.5",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12",
+    "smtp-server": "^3.21.7"
+  }
+}

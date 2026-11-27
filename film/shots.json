@@ -1,0 +1,17 @@
+{
+  "model": "cinematic_studio_3_0",
+  "aspect_ratio": "16:9",
+  "resolution": "1080p",
+  "duration": 8,
+  "generate_audio": false,
+  "style": "Cinematic, epic noir grade, anamorphic lens feel, one fluid unbroken aerial camera like the opening of a feature film; slow drone glides, gentle banking turns, crane and dolly moves; same lens and colour grade in every shot; no extreme zooms, no warp effects.",
+  "continuity": "Each clip starts on the last frame of the previous clip (use the previous clip's last frame as start_image). Light moves from dawn to night across the sequence.",
+  "shots": [
+    { "id": "01-mount-royal-dawn", "prompt": "Wide aerial at first light over Mount Royal in Montreal: the illuminated summit cross in the foreground, mist in autumn maples, the downtown Montreal skyline glowing gold beyond the Kondiaronk Belvedere. Slow forward drone glide past the cross toward the city." },
+    { "id": "02-descent-downtown", "prompt": "The camera glides off Mount Royal and descends toward downtown Montreal, threading between glass towers past Place Ville Marie and 1000 De La Gauchetière, morning light flashing on the glass." },
+    { "id": "03-corner-office", "prompt": "The camera drifts toward a high-floor window of a modern downtown Montreal business tower and passes through the glass into a corner office. A very handsome white man with short dark hair and a classy modern beard, in a perfectly tailored navy double-breasted suit, stands at floor-to-ceiling windows overlooking Mount Royal, thinking, drinking his coffee. Warm, quiet, expensive." },
+    { "id": "04-old-montreal", "prompt": "From over his shoulder the camera continues out through the window and flows down into Old Montreal in late-afternoon light: cobblestones of Place d'Armes, the twin towers of Notre-Dame Basilica, the silver dome of Bonsecours Market." },
+    { "id": "05-old-port-golden-hour", "prompt": "Gliding low along the St. Lawrence River past the Old Port of Montreal and the Clock Tower at golden hour, Habitat 67 across the water, the Jacques Cartier Bridge starting to light up." },
+    { "id": "06-montreal-night", "prompt": "The camera rises and slowly pulls back into a final wide shot over Montreal as blue hour turns to night: Jacques Cartier Bridge lights, the Olympic Stadium's inclined tower on the horizon, the Place Ville Marie beacon sweeping the sky, the skyline glittering with a subtle emerald tint in the reflections." }
+  ]
+}

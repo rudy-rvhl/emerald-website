@@ -1,0 +1,7 @@
+node_modules/
+public/
+outbox/
+.env
+.DS_Store
+film/clips/
+.verify/
