@@ -9,6 +9,7 @@ import site from './site.config.mjs';
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
 const OUT = path.join(ROOT, 'public');
 const BUILD_DATE = new Date().toISOString().slice(0, 10);
+let BUILDINGS = [];
 const FILM_FRAMES = fs.existsSync(path.join(ROOT, 'film/frames/manifest.json'));
 // [in, out] scroll positions of each text beat. The generated film is six equal clips:
 // dawn→downtown, downtown→office window, office, →Notre-Dame, →Old Port, →night.
@@ -33,7 +34,7 @@ const jsonld = (obj) => `<script type="application/ld+json">${JSON.stringify(obj
 const T = {
   fr: {
     htmlLang: 'fr-CA', ogLocale: 'fr_CA', prefix: '',
-    nav: { story: 'Vision', heritage: 'Patrimoine', services: 'Services', partners: 'Partenaires', journal: 'Journal', maintenance: 'Entretien', contact: 'Visite privée', menu: 'Menu', close: 'Fermer' },
+    nav: { story: 'Vision', heritage: 'Patrimoine', services: 'Services', buildings: 'Immeubles', journal: 'Journal', maintenance: 'Entretien', contact: 'Visite privée', menu: 'Menu', close: 'Fermer' },
     switchLabel: 'EN', switchAria: 'English version',
     skip: 'Aller au contenu',
     homeTitle: 'The Emerald Buildings — Immobilier à Montréal',
@@ -55,7 +56,22 @@ const T = {
     chapters: ['Mont-Royal', 'Centre-ville', 'Le bureau', 'Vieux-Montréal', 'Vieux-Port', 'La nuit'],
     scroll: 'Défiler',
     places: ['Vieux-Montréal', 'Centre-ville', 'Griffintown', 'Plateau'],
-    partnersK: 'En bonne compagnie', partnersH: 'Partenaires', partnersP: 'Des relations choisies, bâties pour durer des décennies.',
+    bld: {
+      path: '/immeubles/', slugBase: '/immeubles/', k: 'Nos adresses', h: 'Nos immeubles', p: 'Quatre adresses, un même standard. Choisissez un immeuble pour voir ses logements à louer.',
+      indexTitle: 'Nos immeubles et logements à louer — The Emerald Buildings',
+      indexDesc: 'Logements à louer dans les immeubles de The Emerald Buildings : 5615, 5616, 5623 et 5625 Emerald. Disponibilités, loyers et demandes de visite en ligne.',
+      pageTitle: (a) => `${a} — Logements à louer | The Emerald Buildings`,
+      pageDesc: (a) => `Logements à louer au ${a}, un immeuble de The Emerald Buildings : loyers, disponibilités, inclusions et demande de visite en ligne.`,
+      count: (n) => (n === 0 ? 'Aucun logement disponible' : n === 1 ? '1 logement disponible' : `${n} logements disponibles`),
+      see: 'Voir les logements', aptsH: 'Logements à louer', none: 'Aucun logement n’est disponible dans cet immeuble pour le moment.',
+      noneP: 'Laissez-nous vos coordonnées : nous vous écrirons dès qu’un logement se libère.',
+      rent: 'Loyer', perMonth: '/ mois', availableFrom: 'Disponible', now: 'Maintenant', area: 'Superficie', floor: 'Étage', bedrooms: 'Chambres', bathrooms: 'Salles de bain',
+      included: 'Inclus', unit: 'Logement', features: 'Caractéristiques', visit: 'Demander une visite',
+      inquireH: 'Demander une visite', inquireP: 'Indiquez le logement qui vous intéresse ; nous répondons sous un jour ouvrable.',
+      unitSelect: 'Logement souhaité', anyUnit: 'Liste d’attente — tout logement', moveIn: 'Date d’emménagement souhaitée', send: 'Envoyer la demande',
+      interest: 'Location', other: 'Nos autres immeubles', tenants: 'Déjà locataire ?', all: 'Tous nos immeubles',
+      successH: 'Merci, votre demande est reçue.', successP: 'Nous vous répondons sous un jour ouvrable. Référence :',
+    },
     journalK: 'Le Journal', journalH: 'Lectures pour propriétaires et investisseurs', journalP: 'Marché, réglementation, quartiers. Une analyse par semaine.', journalAll: 'Tous les articles', read: 'Lire',
     contactK: 'Visite privée', contactH: 'Parlons de votre prochaine adresse.', contactP: 'Acheter, louer, confier un immeuble. Écrivez-nous, nous répondons sous un jour ouvrable.',
     tenantsK: 'Locataires', tenantsP: 'Un problème dans votre logement ?', tenantsLink: 'Faire une demande d’entretien',
@@ -89,7 +105,7 @@ const T = {
   },
   en: {
     htmlLang: 'en-CA', ogLocale: 'en_CA', prefix: '/en',
-    nav: { story: 'Vision', heritage: 'Heritage', services: 'Services', partners: 'Partners', journal: 'Journal', maintenance: 'Maintenance', contact: 'Private viewing', menu: 'Menu', close: 'Close' },
+    nav: { story: 'Vision', heritage: 'Heritage', services: 'Services', buildings: 'Buildings', journal: 'Journal', maintenance: 'Maintenance', contact: 'Private viewing', menu: 'Menu', close: 'Close' },
     switchLabel: 'FR', switchAria: 'Version française',
     skip: 'Skip to content',
     homeTitle: 'The Emerald Buildings — Montreal Real Estate',
@@ -111,7 +127,22 @@ const T = {
     chapters: ['Mount Royal', 'Downtown', 'The office', 'Old Montreal', 'Old Port', 'Night'],
     scroll: 'Scroll',
     places: ['Old Montreal', 'Downtown', 'Griffintown', 'Plateau'],
-    partnersK: 'In good company', partnersH: 'Partners', partnersP: 'Chosen relationships, built to last decades.',
+    bld: {
+      path: '/en/buildings/', slugBase: '/en/buildings/', k: 'Our addresses', h: 'Our buildings', p: 'Four addresses, one standard. Choose a building to see its apartments for rent.',
+      indexTitle: 'Our Buildings & Apartments for Rent — The Emerald Buildings',
+      indexDesc: 'Apartments for rent in The Emerald Buildings: 5615, 5616, 5623 and 5625 Emerald. Availability, rents and online viewing requests.',
+      pageTitle: (a) => `${a} — Apartments for Rent | The Emerald Buildings`,
+      pageDesc: (a) => `Apartments for rent at ${a}, a building of The Emerald Buildings: rents, availability, what's included and online viewing requests.`,
+      count: (n) => (n === 0 ? 'No apartment available' : n === 1 ? '1 apartment available' : `${n} apartments available`),
+      see: 'See apartments', aptsH: 'Apartments for rent', none: 'No apartment is available in this building right now.',
+      noneP: 'Leave us your details and we will write to you as soon as a unit becomes available.',
+      rent: 'Rent', perMonth: '/ month', availableFrom: 'Available', now: 'Now', area: 'Size', floor: 'Floor', bedrooms: 'Bedrooms', bathrooms: 'Bathrooms',
+      included: 'Included', unit: 'Unit', features: 'Features', visit: 'Request a viewing',
+      inquireH: 'Request a viewing', inquireP: 'Tell us which apartment interests you; we reply within one business day.',
+      unitSelect: 'Apartment', anyUnit: 'Waiting list — any unit', moveIn: 'Preferred move-in date', send: 'Send request',
+      interest: 'Rental', other: 'Our other buildings', tenants: 'Already a tenant?', all: 'All our buildings',
+      successH: 'Thank you, your request has arrived.', successP: 'We will reply within one business day. Reference:',
+    },
     journalK: 'The Journal', journalH: 'Reading for owners and investors', journalP: 'Market, regulation, neighbourhoods. One analysis a week.', journalAll: 'All articles', read: 'Read',
     contactK: 'Private viewing', contactH: 'Let’s talk about your next address.', contactP: 'Buying, leasing, or entrusting us with a building. Write to us; we reply within one business day.',
     tenantsK: 'Tenants', tenantsP: 'Something wrong in your unit?', tenantsLink: 'Submit a maintenance request',
@@ -238,7 +269,7 @@ function header(lang, current, alt) {
   <nav class="nav" id="site-nav" aria-label="${lang === 'fr' ? 'Navigation principale' : 'Main navigation'}">
     ${a(home + '#story', t.nav.story, 'story')}
     ${a(home + '#services-beat', t.nav.services, 'services')}
-    ${a(home + '#partners', t.nav.partners, 'partners')}
+    ${a(t.bld.path, t.nav.buildings, 'buildings')}
     ${a(p + '/journal/', t.nav.journal, 'journal')}
     ${a(home + '#contact', t.nav.contact, 'contact')}
     ${a(t.maint.path, t.nav.maintenance, 'maintenance', 'tab')}
@@ -256,7 +287,7 @@ function footer(lang) {
     <div><h2>${t.footExplore}</h2><ul>
       <li><a href="${p}/#story">${t.nav.story}</a></li>
       <li><a href="${p}/#services-beat">${t.nav.services}</a></li>
-      <li><a href="${p}/#partners">${t.nav.partners}</a></li>
+      <li><a href="${t.bld.path}">${t.nav.buildings}</a></li>
       <li><a href="${p}/journal/">${t.nav.journal}</a></li></ul></div>
     <div><h2>${t.footTenants}</h2><ul>
       <li><a href="${t.maint.path}">${t.tenantsLink}</a></li>
@@ -314,7 +345,7 @@ function contactForm(lang) {
     <div class="success" id="contact-success" tabindex="-1" hidden><h3>${f.success}</h3><p>${f.successP}</p><p class="ref" data-ref></p></div>`;
 }
 
-function home(lang, posts) {
+function home(lang, posts, buildings) {
   const t = T[lang], b = t.beats, p = t.prefix;
   const alt = { fr: '/', en: '/en/' };
   const latest = posts.filter((x) => x.lang === lang).slice(0, 3);
@@ -363,14 +394,12 @@ ${header(lang, 'home', alt)}
     </div>
   </section>
 
-  <section class="section center" id="partners" aria-labelledby="partners-h">
+  <section class="section" id="buildings" aria-labelledby="buildings-h">
     <div class="shell">
-      <p class="section-kicker reveal">${t.partnersK}</p>
-      <h2 class="section-title reveal" id="partners-h">${t.partnersH}</h2>
-      <p class="section-sub reveal">${t.partnersP}</p>
-      <!-- PARTNERS:START — edit names in site.config.mjs -->
-      <div class="partner-row">${site.partners.map((n) => `<span class="partner reveal">${esc(n)}</span>`).join('')}</div>
-      <!-- PARTNERS:END -->
+      <p class="section-kicker reveal">${t.bld.k}</p>
+      <h2 class="section-title reveal" id="buildings-h">${t.bld.h}</h2>
+      <p class="section-sub reveal">${t.bld.p}</p>
+      <div class="bgrid">${buildings.map((b) => buildingCard(b, lang)).join('')}</div>
     </div>
   </section>
 
@@ -440,7 +469,7 @@ ${header(lang, 'maintenance', alt)}
             <div class="field"><label for="m-phone">${f.phone} <span class="req">*</span></label><input id="m-phone" name="phone" type="tel" autocomplete="tel" required><span class="err" aria-live="polite"></span></div>
             <div class="field"><label for="m-unit">${m.unit} <span class="req">*</span></label><input id="m-unit" name="unit" required><span class="err" aria-live="polite"></span></div>
           </div>
-          <div class="field"><label for="m-building">${m.building} <span class="req">*</span></label><input id="m-building" name="building" autocomplete="street-address" required><span class="err" aria-live="polite"></span></div>
+          <div class="field"><label for="m-building">${m.building} <span class="req">*</span></label><input id="m-building" name="building" list="our-buildings" autocomplete="off" required><datalist id="our-buildings">${BUILDINGS.map((b) => `<option value="${esc(b.address)}">`).join('')}</datalist><span class="err" aria-live="polite"></span></div>
           <div class="field"><label for="m-category">${m.category} <span class="req">*</span></label><select id="m-category" name="category" required><option value="">—</option>${m.categories.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select><span class="err" aria-live="polite"></span></div>
           <fieldset class="field"><legend>${m.urgency} <span class="req">*</span></legend><div class="choices">${radios('urgency', m.urgencies)}</div><span class="err" aria-live="polite"></span></fieldset>
           <div class="field"><label for="m-desc">${m.description} <span class="req">*</span></label><textarea id="m-desc" name="description" required minlength="15" placeholder="${esc(m.descPh)}"></textarea><span class="err" aria-live="polite"></span></div>
@@ -542,6 +571,151 @@ ${header(lang, '404', null)}
 ${footer(lang)}`;
 }
 
+// ---------------------------------------------------------------- buildings & apartments
+// Data: content/buildings/<slug>.json — see README ("Buildings and apartments for rent").
+function loadBuildings() {
+  const dir = path.join(ROOT, 'content/buildings');
+  const list = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => {
+    const b = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    for (const k of ['slug', 'address']) if (!b[k]) throw new Error(`${f}: missing "${k}"`);
+    b.apartments = (b.apartments || []).map((a, i) => {
+      if (!a.unit) throw new Error(`${f}: apartment #${i + 1} needs a "unit"`);
+      return { status: 'available', ...a };
+    });
+    b.available = b.apartments.filter((a) => a.status === 'available');
+    return b;
+  });
+  return list.sort((x, y) => (x.order || 0) - (y.order || 0) || x.address.localeCompare(y.address));
+}
+
+const bldPath = (b, lang) => `${T[lang].bld.slugBase}${b.slug}/`;
+const money = (n, lang) => new Intl.NumberFormat(lang === 'fr' ? 'fr-CA' : 'en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 }).format(n);
+const tr = (v, lang) => (v && typeof v === 'object' && !Array.isArray(v) ? v[lang] ?? v.fr ?? v.en : v);
+const splitAddress = (a) => { const m = String(a).match(/^(\d+[A-Za-z-]*)\s+(.*)$/); return m ? [m[1], m[2]] : ['', a]; };
+
+function buildingCard(b, lang) {
+  const t = T[lang].bld, [num, street] = splitAddress(b.address), n = b.available.length;
+  return `<a class="bcard reveal" href="${bldPath(b, lang)}">
+        <span class="bnum">${esc(num)}</span><span class="bstreet">${esc(street)}</span>
+        <span class="bcount${n ? ' has' : ''}">${t.count(n)}</span>
+        <span class="more">${t.see} →</span>
+      </a>`;
+}
+
+function aptCard(b, a, lang) {
+  const t = T[lang].bld;
+  const rows = [
+    a.type && [lang === 'fr' ? 'Type' : 'Type', esc(a.type)],
+    a.bedrooms != null && [t.bedrooms, esc(a.bedrooms)],
+    a.bathrooms != null && [t.bathrooms, esc(a.bathrooms)],
+    a.area_sqft && [t.area, `${esc(a.area_sqft)} pi²`.replace('pi²', lang === 'fr' ? 'pi²' : 'sq ft')],
+    a.floor != null && [t.floor, esc(a.floor)],
+    [t.availableFrom, a.available && a.available > BUILD_DATE ? fmtDate(a.available, lang) : t.now],
+  ].filter(Boolean);
+  const included = tr(a.included, lang) || [], features = tr(a.features, lang) || [], photos = a.photos || [];
+  return `<article class="apt reveal" id="unit-${esc(a.unit)}">
+        ${photos.length ? `<div class="apt-photos">${photos.map((ph, i) => `<img src="${esc(ph)}" alt="${esc(`${b.address} — ${t.unit} ${a.unit}${i ? ` (${i + 1})` : ''}`)}" loading="lazy" decoding="async">`).join('')}</div>` : ''}
+        <div class="apt-body">
+          <p class="meta">${t.unit} ${esc(a.unit)}${a.type ? ` · ${esc(a.type)}` : ''}</p>
+          ${a.rent ? `<p class="apt-rent">${money(a.rent, lang)} <span>${t.perMonth}</span></p>` : ''}
+          <dl class="apt-facts">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+          ${tr(a.description, lang) ? `<p class="apt-desc">${esc(tr(a.description, lang))}</p>` : ''}
+          ${included.length ? `<p class="apt-tags"><span>${t.included}</span>${included.map((x) => `<em>${esc(x)}</em>`).join('')}</p>` : ''}
+          ${features.length ? `<p class="apt-tags"><span>${t.features}</span>${features.map((x) => `<em>${esc(x)}</em>`).join('')}</p>` : ''}
+          <a class="btn ghost" href="#inquire" data-unit="${esc(a.unit)}">${t.visit}</a>
+        </div>
+      </article>`;
+}
+
+function inquiryForm(b, lang) {
+  const t = T[lang], f = t.form, k = t.bld;
+  return `<form class="form" id="rent-form" data-endpoint="/api/contact" data-success="rent-success" data-messages='${esc(JSON.stringify(f.messages))}' novalidate>
+          <input type="hidden" name="lang" value="${lang}"><input type="hidden" name="_started">
+          <input type="hidden" name="interest" value="${esc(`${k.interest} — ${b.address}`)}"><input type="hidden" name="building" value="${esc(b.address)}">
+          <div class="hp" aria-hidden="true"><label>Website <input type="text" name="company_website" tabindex="-1" autocomplete="off"></label></div>
+          <div class="row">
+            <div class="field"><label for="r-name">${f.name} <span class="req">*</span></label><input id="r-name" name="name" autocomplete="name" required><span class="err" aria-live="polite"></span></div>
+            <div class="field"><label for="r-email">${f.email} <span class="req">*</span></label><input id="r-email" name="email" type="email" autocomplete="email" required><span class="err" aria-live="polite"></span></div>
+          </div>
+          <div class="row">
+            <div class="field"><label for="r-phone">${f.phone} <span class="hint">(${f.optional})</span></label><input id="r-phone" name="phone" type="tel" autocomplete="tel"><span class="err" aria-live="polite"></span></div>
+            <div class="field"><label for="r-unit">${k.unitSelect}</label><select id="r-unit" name="unit"><option value="">${k.anyUnit}</option>${b.available.map((a) => `<option value="${esc(a.unit)}">${k.unit} ${esc(a.unit)}${a.type ? ` · ${esc(a.type)}` : ''}${a.rent ? ` · ${money(a.rent, lang)}` : ''}</option>`).join('')}</select></div>
+          </div>
+          <div class="field"><label for="r-move">${k.moveIn}</label><input id="r-move" name="move_in" type="date"></div>
+          <div class="field"><label for="r-msg">${f.message} <span class="req">*</span></label><textarea id="r-msg" name="message" required minlength="10"></textarea><span class="err" aria-live="polite"></span></div>
+          <p class="form-note">${f.privacy}</p>
+          <div><button class="btn" type="submit">${k.send}</button></div>
+          <p class="form-status" role="alert"></p>
+        </form>
+        <div class="success" id="rent-success" tabindex="-1" hidden><h3>${k.successH}</h3><p>${k.successP}</p><p class="ref" data-ref></p></div>`;
+}
+
+function buildingsIndex(lang, buildings) {
+  const t = T[lang], k = t.bld;
+  const alt = { fr: T.fr.bld.path, en: T.en.bld.path };
+  const schema = [
+    { '@context': 'https://schema.org', '@type': 'ItemList', name: k.h, itemListElement: buildings.map((b, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(bldPath(b, lang)), name: b.address })) },
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: t.post.home, item: abs(t.prefix + '/') }, { '@type': 'ListItem', position: 2, name: k.h, item: abs(k.path) }] },
+  ];
+  return `${head({ lang, title: k.indexTitle, desc: k.indexDesc, pathname: k.path, alt, extra: schema.map(jsonld).join('\n') })}
+${header(lang, 'buildings', alt)}
+<main id="main">
+  <section class="page-hero"><div class="shell">
+    <p class="crumbs"><a href="${t.prefix}/">${t.post.home}</a> / ${k.h}</p>
+    <p class="section-kicker" style="margin-top:2rem">${k.k}</p>
+    <h1>${k.h}</h1><p class="lede">${k.p}</p>
+  </div></section>
+  <section class="section" style="border-top:0;padding-top:0"><div class="shell"><div class="bgrid">${buildings.map((b) => buildingCard(b, lang)).join('')}</div>
+    <p class="section-sub" style="margin-top:3rem"><span class="kicker" style="display:block;margin:0 0 .4rem">${k.tenants}</span><a href="${t.maint.path}" style="color:var(--emerald-bright)">${t.tenantsLink} →</a></p>
+  </div></section>
+</main>
+${footer(lang)}`;
+}
+
+function buildingPage(lang, b, buildings) {
+  const t = T[lang], k = t.bld, pathname = bldPath(b, lang);
+  const alt = { fr: bldPath(b, 'fr'), en: bldPath(b, 'en') };
+  const [num, street] = splitAddress(b.address);
+  const address = { '@type': 'PostalAddress', streetAddress: b.address, ...(b.city ? { addressLocality: b.city } : {}), addressRegion: site.region, addressCountry: site.country };
+  const schema = [
+    { '@context': 'https://schema.org', '@type': 'ApartmentComplex', name: b.address, url: abs(pathname), description: tr(b.description, lang), address,
+      numberOfAvailableAccommodationUnits: b.available.length,
+      containsPlace: b.available.map((a) => ({ '@type': 'Apartment', name: `${b.address} — ${k.unit} ${a.unit}`, url: abs(`${pathname}#unit-${a.unit}`),
+        ...(a.bedrooms != null ? { numberOfBedrooms: a.bedrooms } : {}), ...(a.bathrooms != null ? { numberOfBathroomsTotal: a.bathrooms } : {}),
+        ...(a.area_sqft ? { floorSize: { '@type': 'QuantitativeValue', value: a.area_sqft, unitCode: 'FTK' } } : {}),
+        ...(a.rent ? { offers: { '@type': 'Offer', price: a.rent, priceCurrency: 'CAD', availability: 'https://schema.org/InStock', ...(a.available ? { availabilityStarts: a.available } : {}), businessFunction: 'http://purl.org/goodrelations/v1#LeaseOut' } } : {}) })),
+      provider: { '@id': abs('/#organization') } },
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: t.post.home, item: abs(t.prefix + '/') },
+      { '@type': 'ListItem', position: 2, name: k.h, item: abs(k.path) },
+      { '@type': 'ListItem', position: 3, name: b.address, item: abs(pathname) }] },
+  ];
+  const features = tr(b.features, lang) || [];
+  const others = buildings.filter((x) => x.slug !== b.slug);
+  return `${head({ lang, title: k.pageTitle(b.address), desc: k.pageDesc(b.address), pathname, alt, extra: schema.map(jsonld).join('\n') })}
+${header(lang, 'buildings', alt)}
+<main id="main">
+  <section class="page-hero bhero"><div class="shell">
+    <p class="crumbs"><a href="${t.prefix}/">${t.post.home}</a> / <a href="${k.path}">${k.h}</a> / ${esc(b.address)}</p>
+    <h1><span class="bnum">${esc(num)}</span> <span class="bstreet">${esc(street)}</span></h1>
+    <p class="lede">${esc(tr(b.description, lang))}</p>
+    ${features.length ? `<p class="apt-tags" style="margin-top:1.4rem">${features.map((x) => `<em>${esc(x)}</em>`).join('')}</p>` : ''}
+    <p class="bcount${b.available.length ? ' has' : ''}" style="margin-top:2rem">${k.count(b.available.length)}</p>
+  </div></section>
+  <section class="section" aria-labelledby="apts-h" style="border-top:0;padding-top:1rem"><div class="shell">
+    <h2 class="section-title" id="apts-h" style="font-size:clamp(1.8rem,3.4vw,2.8rem)">${k.aptsH}</h2>
+    ${b.available.length ? `<div class="apts">${b.available.map((a) => aptCard(b, a, lang)).join('')}</div>` : `<div class="empty"><p>${k.none}</p><p>${k.noneP}</p></div>`}
+  </div></section>
+  <section class="section" id="inquire" aria-labelledby="inq-h"><div class="shell split">
+    <div><p class="section-kicker">${esc(b.address)}</p><h2 class="section-title" id="inq-h">${k.inquireH}</h2><p class="section-sub">${k.inquireP}</p>
+      <p class="section-sub" style="margin-top:2.4rem"><span class="kicker" style="display:block;margin:0 0 .4rem">${k.tenants}</span><a href="${t.maint.path}" style="color:var(--emerald-bright)">${t.tenantsLink} →</a></p></div>
+    <div>${inquiryForm(b, lang)}</div>
+  </div></section>
+  <section class="section"><div class="shell"><p class="section-kicker">${k.other}</p><div class="bgrid three">${others.map((x) => buildingCard(x, lang)).join('')}</div></div></section>
+</main>
+${footer(lang)}`;
+}
+
 // ---------------------------------------------------------------- feeds
 function rss(lang, posts) {
   const t = T[lang], list = posts.filter((x) => x.lang === lang);
@@ -559,11 +733,13 @@ ${list.map((x) => `<item><title>${esc(x.title)}</title><link>${abs(postPath(x))}
 </rss>`;
 }
 
-function sitemap(posts) {
+function sitemap(posts, buildings) {
   const pages = [
     { fr: '/', en: '/en/', pri: '1.0', freq: 'weekly' },
     { fr: T.fr.maint.path, en: T.en.maint.path, pri: '0.8', freq: 'monthly' },
     { fr: T.fr.journal.path, en: T.en.journal.path, pri: '0.9', freq: 'weekly' },
+    { fr: T.fr.bld.path, en: T.en.bld.path, pri: '0.9', freq: 'daily' },
+    ...buildings.map((b) => ({ fr: bldPath(b, 'fr'), en: bldPath(b, 'en'), pri: '0.9', freq: 'daily' })),
   ];
   const keys = [...new Set(posts.map((p) => p.key))];
   for (const k of keys) {
@@ -581,6 +757,7 @@ function sitemap(posts) {
 
 // ---------------------------------------------------------------- build
 function build() {
+  BUILDINGS = loadBuildings();
   const t0 = Date.now();
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.cpSync(path.join(ROOT, 'static'), OUT, { recursive: true });
@@ -591,18 +768,21 @@ function build() {
   execFileSync(path.join(ROOT, 'node_modules/.bin/esbuild'), ['src/film/main.js', '--bundle', '--minify', '--format=iife', '--target=es2020', '--legal-comments=none', `--outfile=${path.join(OUT, 'js/film.js')}`, '--log-level=error'], { cwd: ROOT, stdio: 'inherit' });
 
   const posts = loadPosts();
+  const buildings = BUILDINGS;
   for (const lang of ['fr', 'en']) {
     const p = T[lang].prefix;
-    write(`${p}/index.html`, home(lang, posts));
+    write(`${p}/index.html`, home(lang, posts, buildings));
+    write(`${T[lang].bld.path}index.html`, buildingsIndex(lang, buildings));
+    for (const b of buildings) write(`${bldPath(b, lang)}index.html`, buildingPage(lang, b, buildings));
     write(`${T[lang].maint.path}index.html`, maintenance(lang));
     write(`${p}/journal/index.html`, journalIndex(lang, posts));
     write(`${p}/journal/rss.xml`, rss(lang, posts));
   }
   for (const post of posts) write(`${postPath(post)}index.html`, postPage(post, posts));
   write('404.html', notFound('fr'));
-  write('sitemap.xml', sitemap(posts));
+  write('sitemap.xml', sitemap(posts, buildings));
   write('robots.txt', `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${abs('/sitemap.xml')}\n`);
-  write('llms.txt', `# ${site.name}\n\n> Montreal real estate company: residential & commercial leasing, property management, acquisitions & development. Bilingual (French default, English at /en/).\n\n## Pages\n- [Accueil](${abs('/')}) / [Home](${abs('/en/')})\n- [Demande d’entretien](${abs(T.fr.maint.path)}) / [Maintenance request](${abs(T.en.maint.path)})\n- [Le Journal](${abs(T.fr.journal.path)}) / [The Journal](${abs(T.en.journal.path)})\n\n## Journal\n${posts.map((x) => `- [${x.title}](${abs(postPath(x))}) (${x.lang})`).join('\n')}\n`);
+  write('llms.txt', `# ${site.name}\n\n> Montreal real estate company: residential & commercial leasing, property management, acquisitions & development. Bilingual (French default, English at /en/).\n\n## Pages\n- [Accueil](${abs('/')}) / [Home](${abs('/en/')})\n- [Demande d’entretien](${abs(T.fr.maint.path)}) / [Maintenance request](${abs(T.en.maint.path)})\n- [Le Journal](${abs(T.fr.journal.path)}) / [The Journal](${abs(T.en.journal.path)})\n- [Immeubles](${abs(T.fr.bld.path)}) / [Buildings](${abs(T.en.bld.path)}): ${buildings.map((b) => `${b.address} (${b.available.length} available)`).join(', ')}\n\n## Journal\n${posts.map((x) => `- [${x.title}](${abs(postPath(x))}) (${x.lang})`).join('\n')}\n`);
   write('_headers', `/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n/img/*\n  Cache-Control: public, max-age=2592000\n/film/*\n  Cache-Control: public, max-age=31536000, immutable\n/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n`);
   console.log(`Built ${posts.length} posts, ${fs.readdirSync(OUT).length} top-level entries in ${Date.now() - t0} ms -> public/`);
 }

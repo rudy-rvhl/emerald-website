@@ -169,6 +169,12 @@
     };
   }
 
+  // ---------------------------------------------------------------- apartments: "Request a viewing" preselects the unit
+  document.querySelectorAll('[data-unit]').forEach((btn) => btn.addEventListener('click', () => {
+    const sel = document.getElementById('r-unit');
+    if (sel) sel.value = btn.dataset.unit;
+  }));
+
   // ---------------------------------------------------------------- forms
   document.querySelectorAll('form[data-endpoint]').forEach(initForm);
 

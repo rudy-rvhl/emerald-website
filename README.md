@@ -25,7 +25,8 @@ npm start            # http://localhost:3000
 | `lib/forms.mjs` | Validation, spam checks, email content (shared with the Cloudflare functions). |
 | `lib/mailer.mjs` | Delivery to the Gmail inbox (Gmail app password, SMTP or Web3Forms). |
 | `functions/api/` | Cloudflare Pages Functions version of the form API (Web3Forms). |
-| `site.config.mjs` | Domain, phone numbers, partners. |
+| `site.config.mjs` | Domain, phone numbers, inbox. |
+| `content/buildings/` | The four buildings (5615, 5616, 5623, 5625 Emerald) and their apartments for rent, one JSON file each. |
 
 ## Maintenance requests → your Gmail inbox
 
@@ -56,6 +57,36 @@ The server also checks the Gmail login when it starts (`Mail login OK (gmail)` i
 
 On static hosting (Cloudflare Pages), the functions in `functions/api/` deliver through Web3Forms instead: create an access key for your Gmail address at web3forms.com and set `WEB3FORMS_ACCESS_KEY` in the project settings (no photo attachments or tenant confirmation on that route).
 
+## Buildings and apartments for rent
+
+Each building has a page in French and English (`/immeubles/5615-emerald/`, `/en/buildings/5615-emerald/`, …), listed on the home page and at `/immeubles/`. Apartments come from `content/buildings/<building>.json`. Add one to the `apartments` list, then run `npm run build`:
+
+```json
+{
+  "unit": "3",
+  "type": "4½",
+  "bedrooms": 2,
+  "bathrooms": 1,
+  "area_sqft": 950,
+  "floor": 2,
+  "rent": 1895,
+  "available": "2027-07-01",
+  "status": "available",
+  "included": { "fr": ["Chauffage", "Eau chaude"], "en": ["Heating", "Hot water"] },
+  "features": { "fr": ["Balcon", "Lave-vaisselle"], "en": ["Balcony", "Dishwasher"] },
+  "description": { "fr": "Lumineux, coin sud-est…", "en": "Bright south-east corner unit…" },
+  "photos": ["/img/apartments/5615-emerald/3-1.webp", "/img/apartments/5615-emerald/3-2.webp"]
+}
+```
+
+- Only `unit` is required; every other field is optional and simply hidden when missing.
+- `status`: `"available"` shows the unit; anything else (`"rented"`) hides it without deleting it.
+- `available`: a past date or no date shows "Now".
+- Photos go in `static/img/apartments/<building>/` (WebP or JPG, about 1600 px wide).
+- The building's `description`, `features` and `city` fields are at the top of the same file.
+
+Each page has a "Request a viewing" form (the button on a unit pre-selects it). Requests reach the inbox as `[Rental] 5615 Emerald – Unit 3 — Name`, or `– Waiting list` when no unit is chosen. Pages carry `ApartmentComplex` / `Apartment` / `Offer` structured data, so rents and availability can show in search results.
+
 ## The Journal (blog)
 
 Add two files to `content/journal/` (French + English, same `key`), then `npm run build`. Front matter:
@@ -75,7 +106,7 @@ SMTP_HOST=127.0.0.1 SMTP_PORT=2525 MAINTENANCE_TO=team@example.com \
 npm run verify                                                               # terminal 3: browser checks
 ```
 
-`npm run verify` drives Chromium through the whole site: film progress and text beats at each chapter, Lenis, the chapter rail, the partners and journal sections, the maintenance form (validation, photo upload, delivery to the inbox, tenant confirmation, honeypot), the contact form, SEO tags on every post, the sitemap/RSS, mobile layout and the reduced-motion fallback.
+`npm run verify` drives Chromium through the whole site: film progress and text beats at each chapter, Lenis, the chapter rail, the buildings and journal sections, every building page and a rental inquiry, the maintenance form (validation, photo upload, delivery to the inbox, tenant confirmation, honeypot), the contact form, SEO tags on every post, the sitemap/RSS, mobile layout and the reduced-motion fallback.
 
 `npm run posters` re-renders the poster stills and Open Graph image from the 3D film.
 

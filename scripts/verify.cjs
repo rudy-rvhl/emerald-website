@@ -82,10 +82,12 @@ async function wheelTo(page, target) {
     const back = await page.evaluate(() => window.__film.progress);
     ok(Math.abs(back - officeP) < 0.04, `chapter rail click jumps to “The office” (film at ${back.toFixed(3)})`);
     // after the film
-    await page.evaluate(() => document.getElementById('partners').scrollIntoView());
+    await page.evaluate(() => document.getElementById('buildings').scrollIntoView());
     await page.waitForTimeout(2500);
-    const partners = await page.$$eval('.partner', (els) => els.map((e) => e.textContent));
-    ok(partners.join(',') === 'PUMA,AUDI,BMW,RE/MAX,OSL', `Partners section from the original site: ${partners.join(', ')}`);
+    const blds = await page.$$eval('#buildings .bcard', (els) => els.map((e) => e.querySelector('.bnum').textContent + ' ' + e.querySelector('.bstreet').textContent));
+    ok(blds.join(',') === '5615 Emerald,5616 Emerald,5623 Emerald,5625 Emerald', `Buildings section: ${blds.join(', ')}`);
+    ok((await page.$$('.partner, #partners')).length === 0, 'Partners section removed');
+    await page.screenshot({ path: path.join(SHOTS, 'buildings.png') });
     ok((await page.$$('#journal .card')).length === 3, 'Journal section shows the 3 latest posts');
     await page.screenshot({ path: path.join(SHOTS, 'partners.png') });
     ok(errors.length === 0, `no JavaScript errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
@@ -172,6 +174,40 @@ async function wheelTo(page, target) {
     await page.close();
   }
 
+  // ------------------------------------------------------------ 3b. buildings & apartments
+  console.log('\nBuildings — subpages and rental inquiries');
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const pages = [['/immeubles/5615-emerald/', '5615'], ['/immeubles/5616-emerald/', '5616'], ['/immeubles/5623-emerald/', '5623'], ['/immeubles/5625-emerald/', '5625'], ['/en/buildings/5615-emerald/', '5615']];
+    for (const [url, addr] of pages) {
+      const res = await page.goto(BASE + url);
+      const st = await page.evaluate(() => ({
+        h1: document.querySelector('h1').innerText,
+        form: !!document.getElementById('rent-form'),
+        schema: [...document.querySelectorAll('script[type="application/ld+json"]')].some((x) => x.textContent.includes('ApartmentComplex')),
+        alt: document.querySelectorAll('link[hreflang]').length,
+      }));
+      ok(res.status() === 200 && st.h1.includes(addr) && st.form && st.schema && st.alt === 3, `${url}: page, apartment list, inquiry form, ApartmentComplex schema`);
+    }
+    await page.goto(BASE + '/');
+    await page.click('#buildings .bcard >> nth=2');
+    await page.waitForURL('**/immeubles/5623-emerald/');
+    ok(true, 'home building card opens /immeubles/5623-emerald/');
+    const before = outbox().length;
+    await page.fill('#r-name', 'Future Tenant');
+    await page.fill('#r-email', 'future@example.com');
+    await page.fill('#r-msg', 'Je cherche un 4½ pour le 1er juillet, merci.');
+    await page.waitForTimeout(2600);
+    await page.click('#rent-form button[type=submit]');
+    await page.waitForSelector('#rent-success:not([hidden])', { timeout: 15000 });
+    await sleep(800);
+    const mail = outbox().slice(before).map((f) => fs.readFileSync(path.join(OUTBOX, f), 'utf8')).find((m) => /Rental/.test(subjectOf(m)));
+    ok(Boolean(mail) && subjectOf(mail) === '[Rental] 5623 Emerald – Waiting list — Future Tenant', `rental inquiry delivered: “${mail ? subjectOf(mail) : 'missing'}”`);
+    await page.goto(BASE + '/immeubles/');
+    ok((await page.$$('.bcard')).length === 4, '/immeubles/ lists the 4 buildings');
+    await page.close();
+  }
+
   // ------------------------------------------------------------ 4. SEO
   console.log('\nJournal & SEO');
   {
@@ -194,7 +230,7 @@ async function wheelTo(page, target) {
       ok(good, `${url} — ${seo.words} words, ${seo.internal} internal links, schema: ${[...new Set(seo.types)].join('/')}, description ${seo.desc.length} chars`);
     }
     const sitemap = await (await page.request.get(BASE + '/sitemap.xml')).text();
-    ok((sitemap.match(/<loc>/g) || []).length === 14 && sitemap.includes('xhtml:link'), 'sitemap.xml lists 14 URLs with hreflang alternates');
+    ok((sitemap.match(/<loc>/g) || []).length === 24 && sitemap.includes('/immeubles/5625-emerald/'), 'sitemap.xml lists 24 URLs (incl. building pages) with hreflang alternates');
     const rss = await (await page.request.get(BASE + '/journal/rss.xml')).text();
     ok((rss.match(/<item>/g) || []).length === 4, 'French RSS feed has 4 items');
     const robots = await (await page.request.get(BASE + '/robots.txt')).text();

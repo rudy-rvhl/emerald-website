@@ -12,7 +12,6 @@ export default {
   founded: '',
   // Inbox that receives maintenance and private-viewing requests (also the Gmail account that sends them).
   inbox: process.env.MAINTENANCE_TO || '5615emerald@gmail.com',
-  // Partners — carried over from the original website (rudy-rvhl/RVHLCONSULTING-).
-  partners: ['PUMA', 'AUDI', 'BMW', 'RE/MAX', 'OSL'],
+  // Buildings and their apartments for rent live in content/buildings/*.json
   areaServed: ['Montréal', 'Vieux-Montréal', 'Centre-ville', 'Griffintown', 'Plateau-Mont-Royal', 'Westmount', 'Outremont'],
 };

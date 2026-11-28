@@ -1,0 +1,12 @@
+{
+  "slug": "5615-emerald",
+  "address": "5615 Emerald",
+  "order": 1,
+  "city": "",
+  "description": {
+    "fr": "Un immeuble locatif de The Emerald Buildings, entretenu et géré par notre équipe.",
+    "en": "A rental building of The Emerald Buildings, maintained and managed by our own team."
+  },
+  "features": { "fr": [], "en": [] },
+  "apartments": []
+}
