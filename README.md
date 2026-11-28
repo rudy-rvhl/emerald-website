@@ -36,7 +36,9 @@ The **Entretien / Maintenance** tab opens a tenant request form (name, email, ph
 - the tenant receives a confirmation email in their language with a reference number (`EB-261127-XXXX`), also shown on screen;
 - honeypot + timing checks and a per-IP rate limit block spam.
 
-Configure it in `.env` (copy `.env.example`):
+**On Render (free plan) the site uses the Gmail relay** in `gmail-relay/` — a Google Apps Script that sends from 5615emerald@gmail.com over HTTPS, because Render's free plan blocks SMTP. Set `GMAIL_RELAY_URL` and `GMAIL_RELAY_SECRET`; see `gmail-relay/README.md`.
+
+On a host that allows SMTP you can instead use a Gmail app password. Configure it in `.env` (copy `.env.example`):
 
 ```bash
 MAINTENANCE_TO=5615emerald@gmail.com     # default, already set in site.config.mjs
