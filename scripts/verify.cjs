@@ -60,7 +60,7 @@ async function wheelTo(page, target) {
     const total = await page.evaluate(() => document.getElementById('film').offsetHeight - innerHeight);
     const mode = await page.evaluate(() => (document.documentElement.dataset.filmFrames ? 'frames' : '3d'));
     ok(true, `film mode: ${mode === 'frames' ? 'generated cinema film (canvas frame sequence)' : 'real-time 3D city'}`);
-    const labels = ['Mount Royal at dawn — hero title', 'Downtown — “Bâti sur Montréal”', 'Corner office — the man at the window', 'Old Montreal — heritage', 'Old Port — the river', 'Montreal at night — services'];
+    const labels = ['Mount Royal at dawn — hero title', 'Downtown — “Bâti sur Montréal”', 'Old Montreal — heritage', 'Old Port — the river'];
     const checkpoints = (await page.$$eval('.beat', (bs) => bs.map((b) => [+b.dataset.in, Math.min(1, +b.dataset.out)])))
       .map(([a, z], i) => [i === 0 ? 0 : +((a + z) / 2).toFixed(3), i, labels[i]]);
     let last = -1;
@@ -69,7 +69,9 @@ async function wheelTo(page, target) {
       const st = await page.evaluate(() => ({ film: window.__film.progress, beats: [...document.querySelectorAll('.beat')].map((b) => +b.style.opacity || 0), rail: [...document.querySelectorAll('.rail button')].findIndex((x) => x.classList.contains('active')) }));
       ok(st.film >= last && Math.abs(st.film - p) < 0.05, `${label}: film at ${st.film.toFixed(3)} (expected ≈ ${p})`);
       ok(st.beats[beat] > 0.95 && st.beats.filter((o, i) => i !== beat && o > 0.05).length === 0, `${label}: only its text beat is visible [${st.beats.join(' ')}]`);
-      ok(st.rail === beat, `${label}: chapter rail highlights chapter ${beat + 1}`);
+      const expected = await page.$$eval('.rail button', (bs, p) => bs.reduce((acc, b, i) => (p >= +b.dataset.p - 0.02 ? i : acc), 0), st.film);
+      ok(st.rail === expected, `${label}: chapter rail highlights chapter ${expected + 1}`);
+
       last = st.film;
       await page.screenshot({ path: path.join(SHOTS, `film-${String(p).replace('.', '_')}.png`) });
     }
@@ -87,6 +89,7 @@ async function wheelTo(page, target) {
     const blds = await page.$$eval('#buildings .bcard', (els) => els.map((e) => e.querySelector('.bnum').textContent + ' ' + e.querySelector('.bstreet').textContent));
     ok(blds.join(',') === '5615 Emerald,5616 Emerald,5623 Emerald,5625 Emerald', `Buildings section: ${blds.join(', ')}`);
     ok((await page.$$('.partner, #partners')).length === 0, 'Partners section removed');
+    ok((await page.$$('#services-beat, .service, .nav a[href$="#story"], .nav a[href$="#services-beat"]')).length === 0, 'Vision and Services parts removed (menu and film overlays)');
     await page.screenshot({ path: path.join(SHOTS, 'buildings.png') });
     ok((await page.$$('#journal .card')).length === 3, 'Journal section shows the 3 latest posts');
     await page.screenshot({ path: path.join(SHOTS, 'partners.png') });

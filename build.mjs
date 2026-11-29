@@ -38,21 +38,14 @@ const T = {
     switchLabel: 'EN', switchAria: 'English version',
     skip: 'Aller au contenu',
     homeTitle: 'The Emerald Buildings — Immobilier à Montréal',
-    homeDesc: 'The Emerald Buildings : location résidentielle et commerciale, gestion immobilière, acquisitions et développement à Montréal. Patience, retenue, et le long terme.',
+    homeDesc: 'The Emerald Buildings : nos immeubles locatifs à Montréal — 5615, 5616, 5623 et 5625 Emerald. Logements à louer, demandes de visite et d’entretien en ligne.',
     tagline: 'Bâtir Montréal, avec retenue.',
     beats: {
       heroKicker: 'Montréal — Immobilier',
       story: { k: '01 — Bâti sur Montréal', h: 'Bâti sur <em>Montréal.</em>', p: 'Nous acquérons avec patience, construisons avec retenue, et gérons chaque adresse comme si c’était la nôtre.' },
-      office: { k: '02 — La vision', h: 'Une vue pensée pour <em>le long terme.</em>', p: 'Chaque décision commence à la fenêtre : la montagne, le fleuve, et la ville entre les deux.' },
-      heritage: { k: '03 — Patrimoine & portfolio', h: 'De la pierre grise <em>au verre.</em>', p: 'Des immeubles patrimoniaux restaurés avec soin. De nouvelles adresses construites pour bien vieillir.' },
-      port: { k: '04 — Le fleuve', h: 'Là où la ville rejoint <em>le fleuve.</em>' },
-      services: { k: '05 — Services', h: 'Trois disciplines. <em>Une seule exigence.</em>' },
+      heritage: { k: '02 — Patrimoine & portfolio', h: 'De la pierre grise <em>au verre.</em>', p: 'Des immeubles patrimoniaux restaurés avec soin. De nouvelles adresses construites pour bien vieillir.' },
+      port: { k: '03 — Le fleuve', h: 'Là où la ville rejoint <em>le fleuve.</em>' },
     },
-    services: [
-      ['Location résidentielle & commerciale', 'Des logements et des espaces commerciaux choisis, loués avec discrétion et rigueur.'],
-      ['Gestion immobilière', 'Entretien, conformité, relations locataires : chaque immeuble tenu au même standard.'],
-      ['Acquisitions & développement', 'Repérer, acquérir, transformer. Des projets mesurés, financés avec prudence.'],
-    ],
     chapters: ['Mont-Royal', 'Centre-ville', 'Le bureau', 'Vieux-Montréal', 'Vieux-Port', 'La nuit'],
     scroll: 'Défiler',
     places: ['Vieux-Montréal', 'Centre-ville', 'Griffintown', 'Plateau'],
@@ -109,21 +102,14 @@ const T = {
     switchLabel: 'FR', switchAria: 'Version française',
     skip: 'Skip to content',
     homeTitle: 'The Emerald Buildings — Montreal Real Estate',
-    homeDesc: 'The Emerald Buildings: residential and commercial leasing, property management, acquisitions and development in Montreal. Patience, restraint, and the long view.',
+    homeDesc: 'The Emerald Buildings: our rental buildings in Montreal — 5615, 5616, 5623 and 5625 Emerald. Apartments for rent, viewing and maintenance requests online.',
     tagline: 'Building Montreal, with restraint.',
     beats: {
       heroKicker: 'Montréal — Real Estate',
       story: { k: '01 — Built on Montreal', h: 'Built on <em>Montreal.</em>', p: 'We acquire with patience, build with restraint, and manage every address as if it were our own.' },
-      office: { k: '02 — The vision', h: 'A view held for <em>the long term.</em>', p: 'Every decision begins at the window: the mountain, the river, and the city between.' },
-      heritage: { k: '03 — Heritage & portfolio', h: 'From greystone <em>to glass.</em>', p: 'Heritage buildings restored with care. New addresses built to age with grace.' },
-      port: { k: '04 — The river', h: 'Where the city meets <em>the river.</em>' },
-      services: { k: '05 — Services', h: 'Three disciplines. <em>One standard.</em>' },
+      heritage: { k: '02 — Heritage & portfolio', h: 'From greystone <em>to glass.</em>', p: 'Heritage buildings restored with care. New addresses built to age with grace.' },
+      port: { k: '03 — The river', h: 'Where the city meets <em>the river.</em>' },
     },
-    services: [
-      ['Residential & Commercial Leasing', 'Chosen homes and commercial spaces, leased with discretion and rigour.'],
-      ['Property Management', 'Maintenance, compliance, tenant relations: every building held to one standard.'],
-      ['Acquisitions & Development', 'Find, acquire, transform. Measured projects, prudently financed.'],
-    ],
     chapters: ['Mount Royal', 'Downtown', 'The office', 'Old Montreal', 'Old Port', 'Night'],
     scroll: 'Scroll',
     places: ['Old Montreal', 'Downtown', 'Griffintown', 'Plateau'],
@@ -267,8 +253,6 @@ function header(lang, current, alt) {
   <a class="brand" href="${home}" aria-label="${esc(site.name)} — ${lang === 'fr' ? 'accueil' : 'home'}">${logo}<span>THE <span class="long">EMERALD BUILDINGS</span></span></a>
   <button class="menu-btn" aria-expanded="false" aria-controls="site-nav">${t.nav.menu}</button>
   <nav class="nav" id="site-nav" aria-label="${lang === 'fr' ? 'Navigation principale' : 'Main navigation'}">
-    ${a(home + '#story', t.nav.story, 'story')}
-    ${a(home + '#services-beat', t.nav.services, 'services')}
     ${a(t.bld.path, t.nav.buildings, 'buildings')}
     ${a(p + '/journal/', t.nav.journal, 'journal')}
     ${a(home + '#contact', t.nav.contact, 'contact')}
@@ -285,8 +269,6 @@ function footer(lang) {
   <div class="foot">
     <div><a class="brand" href="${p}/">${logo}<span>THE EMERALD BUILDINGS</span></a><p class="tag">${t.footTag}</p></div>
     <div><h2>${t.footExplore}</h2><ul>
-      <li><a href="${p}/#story">${t.nav.story}</a></li>
-      <li><a href="${p}/#services-beat">${t.nav.services}</a></li>
       <li><a href="${t.bld.path}">${t.nav.buildings}</a></li>
       <li><a href="${p}/journal/">${t.nav.journal}</a></li></ul></div>
     <div><h2>${t.footTenants}</h2><ul>
@@ -317,7 +299,6 @@ function orgSchema(lang) {
     address: { '@type': 'PostalAddress', addressLocality: site.city, addressRegion: site.region, addressCountry: site.country },
     areaServed: site.areaServed.map((n) => ({ '@type': 'Place', name: n })),
     knowsLanguage: ['fr-CA', 'en-CA'],
-    makesOffer: t.services.map(([name, d]) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name, description: d } })),
   };
   if (site.phone) org.telephone = site.phone;
   return org;
@@ -372,20 +353,12 @@ ${header(lang, 'home', alt)}
         <div class="beat" id="story" data-in="${BEATS.story[0]}" data-out="${BEATS.story[1]}" data-poster="/img/posters/downtown.webp">
           <div class="inner"><p class="kicker">${b.story.k}</p><h2>${b.story.h}</h2><p>${b.story.p}</p></div>
         </div>
-        <div class="beat right" data-in="${BEATS.office[0]}" data-out="${BEATS.office[1]}" data-poster="/img/posters/office.webp">
-          <div class="inner"><p class="kicker">${b.office.k}</p><h2>${b.office.h}</h2><p>${b.office.p}</p></div>
-        </div>
         <div class="beat" id="heritage" data-in="${BEATS.heritage[0]}" data-out="${BEATS.heritage[1]}" data-poster="/img/posters/old-montreal.webp">
           <div class="inner"><p class="kicker">${b.heritage.k}</p><h2>${b.heritage.h}</h2><p>${b.heritage.p}</p>
           <ul class="places">${t.places.map((x) => `<li>${x}</li>`).join('')}</ul></div>
         </div>
         <div class="beat right low" data-in="${BEATS.port[0]}" data-out="${BEATS.port[1]}" data-poster="/img/posters/old-port.webp">
           <div class="inner"><p class="kicker">${b.port.k}</p><h2>${b.port.h}</h2></div>
-        </div>
-        <div class="beat center" id="services-beat" data-in="${BEATS.services[0]}" data-out="${BEATS.services[1]}" data-poster="/img/posters/night.webp">
-          <div class="inner"><p class="kicker">${b.services.k}</p><h2>${b.services.h}</h2>
-            <div class="services">${t.services.map(([h, d], i) => `<div class="service"><span class="num">0${i + 1}</span><h3>${h}</h3><p>${d}</p></div>`).join('')}</div>
-          </div>
         </div>
       </div>
       <ul class="rail" aria-label="${lang === 'fr' ? 'Chapitres' : 'Chapters'}">${t.chapters.map((c, i) => `<li><button data-p="${chapterP[i]}"><span>${c}</span></button></li>`).join('')}</ul>
@@ -782,7 +755,7 @@ function build() {
   write('404.html', notFound('fr'));
   write('sitemap.xml', sitemap(posts, buildings));
   write('robots.txt', `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${abs('/sitemap.xml')}\n`);
-  write('llms.txt', `# ${site.name}\n\n> Montreal real estate company: residential & commercial leasing, property management, acquisitions & development. Bilingual (French default, English at /en/).\n\n## Pages\n- [Accueil](${abs('/')}) / [Home](${abs('/en/')})\n- [Demande d’entretien](${abs(T.fr.maint.path)}) / [Maintenance request](${abs(T.en.maint.path)})\n- [Le Journal](${abs(T.fr.journal.path)}) / [The Journal](${abs(T.en.journal.path)})\n- [Immeubles](${abs(T.fr.bld.path)}) / [Buildings](${abs(T.en.bld.path)}): ${buildings.map((b) => `${b.address} (${b.available.length} available)`).join(', ')}\n\n## Journal\n${posts.map((x) => `- [${x.title}](${abs(postPath(x))}) (${x.lang})`).join('\n')}\n`);
+  write('llms.txt', `# ${site.name}\n\n> Montreal real estate company with four rental buildings (5615, 5616, 5623 and 5625 Emerald): apartments for rent, viewing requests and tenant maintenance requests. Bilingual (French default, English at /en/).\n\n## Pages\n- [Accueil](${abs('/')}) / [Home](${abs('/en/')})\n- [Demande d’entretien](${abs(T.fr.maint.path)}) / [Maintenance request](${abs(T.en.maint.path)})\n- [Le Journal](${abs(T.fr.journal.path)}) / [The Journal](${abs(T.en.journal.path)})\n- [Immeubles](${abs(T.fr.bld.path)}) / [Buildings](${abs(T.en.bld.path)}): ${buildings.map((b) => `${b.address} (${b.available.length} available)`).join(', ')}\n\n## Journal\n${posts.map((x) => `- [${x.title}](${abs(postPath(x))}) (${x.lang})`).join('\n')}\n`);
   write('_headers', `/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n/img/*\n  Cache-Control: public, max-age=2592000\n/film/*\n  Cache-Control: public, max-age=31536000, immutable\n/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n`);
   console.log(`Built ${posts.length} posts, ${fs.readdirSync(OUT).length} top-level entries in ${Date.now() - t0} ms -> public/`);
 }
